@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Out Patient Registration System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen">
+
+    <!-- ============ TOP BAR ============ -->
+    <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="bg-teal-500 text-white p-2 rounded-xl shadow-md shadow-teal-100">
+                <i class="fa-solid fa-heart-pulse text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">Online Out Patient Registration System</h1>
+            </div>
+        </div>
+        <button id="staffLoginBtn" onclick="showView('staffLogin')"
+            class="text-xs font-medium text-slate-500 hover:text-teal-600 border border-slate-200 hover:border-teal-300 px-3 py-1.5 rounded-lg transition cursor-pointer">
+            <i class="fa-solid fa-user-shield mr-1"></i> Hospital Staff Login
+        </button>
+        <button id="backToPatientBtn" onclick="logoutStaff()"
+            class="hidden text-xs font-medium text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-300 px-3 py-1.5 rounded-lg transition cursor-pointer">
+            <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Logout
+        </button>
+    </header>
+
+    <main class="max-w-3xl mx-auto p-4 md:p-8">
+
+        <!-- ============ PATIENT GATE (default, no login) ============ -->
+        <section id="view-patient">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <h3 class="text-lg font-bold text-slate-900 mb-1">Hospital Out-Patient (OP) Slot Booking</h3>
+                <p class="text-sm text-slate-500 mb-6">Open to anyone with this link — no login needed. Skip the
+                    queue and get your digital token instantly.</p>
+
+                <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
+
+                    <!-- Patient photo -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Patient
+                            Photo <span class="normal-case text-slate-400 font-normal">(optional)</span></label>
+                        <div class="flex items-center space-x-4">
+                            <div id="photo-preview-wrap"
+                                class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                                <i id="photo-placeholder-icon" class="fa-solid fa-user text-slate-300 text-2xl"></i>
+                                <img id="photo-preview" class="hidden w-full h-full object-cover" />
+                            </div>
+                            <div class="flex-1">
+                                <input type="file" id="p-photo" accept="image/*" onchange="handlePhotoSelect(event)"
+                                    class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer">
+                                <p class="text-[11px] text-slate-400 mt-1">Used only for identification at the
+                                    hospital counter. JPG/PNG, auto-compressed.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Patient
+                            Name</label>
+                        <input type="text" id="p-name" required placeholder="Enter full name"
+                            class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Mobile
+                                Number</label>
+                            <input type="tel" id="p-mobile" required pattern="[0-9]{10}"
+                                placeholder="10-digit mobile number"
+                                class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                        </div>
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Gender</label>
+                            <div class="flex items-center space-x-4 h-[42px]">
+                                <label class="flex items-center space-x-1.5 text-sm cursor-pointer">
+                                    <input type="radio" name="p-gender" value="Male" required
+                                        class="accent-teal-500 w-4 h-4">
+                                    <span>Male</span>
+                                </label>
+                                <label class="flex items-center space-x-1.5 text-sm cursor-pointer">
+                                    <input type="radio" name="p-gender" value="Female" required
+                                        class="accent-teal-500 w-4 h-4">
+                                    <span>Female</span>
+                                </label>
+                                <label class="flex items-center space-x-1.5 text-sm cursor-pointer">
+                                    <input type="radio" name="p-gender" value="Other" required
+                                        class="accent-teal-500 w-4 h-4">
+                                    <span>Other</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Select
+                            Nearby Facility</label>
+                        <select id="p-facility"
+                            class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                            <option>Rajiv Gandhi Government General Hospital (RGGGH), Chennai</option>
+                            <option>Government Stanley Medical College Hospital, Chennai</option>
+                            <option>Nalam Partner Clinic - Adyar</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Preferred
+                                Date</label>
+                            <input type="date" id="p-date" required
+                                class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                        </div>
+                        <div>
+                            <label
+                                class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Department</label>
+                            <select id="p-dept"
+                                class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                                <option>General Medicine</option>
+                                <option>Pediatrics</option>
+                                <option>Cardiology</option>
+                                <option>Orthopedics</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-400">
+                        <i class="fa-regular fa-clock mr-1"></i>
+                        Each doctor consultation takes ~15 minutes. Your exact time slot is assigned automatically
+                        based on booking order (OP hours: 9:00 AM – 1:00 PM) and shown after you book.
+                    </p>
+
+                    <button type="submit" id="bookBtn"
+                        class="w-full mt-2 bg-teal-500 hover:bg-teal-600 text-white font-medium py-3 rounded-xl shadow-md transition cursor-pointer">
+                        Generate Digital OP Ticket
+                    </button>
+                </form>
+
+                <div id="booking-success"
+                    class="hidden mt-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start space-x-3">
+                    <i class="fa-solid fa-circle-check text-green-600 text-xl mt-0.5"></i>
+                    <div>
+                        <h4 class="text-sm font-bold text-green-800">Booking Confirmed!</h4>
+                        <p class="text-xs text-green-700 mt-1">Your Digital Token ID is <strong
+                                id="success-token"></strong>. Your consultation slot is
+                            <strong id="success-slot"></strong>. Please keep this for reference at the hospital
+                            counter.
+                        </p>
+                        <button onclick="resetForm()" class="text-xs text-teal-700 underline mt-2">Book another
+                            slot</button>
+                    </div>
+                </div>
+                <p id="booking-error" class="hidden mt-4 text-xs text-red-600"></p>
+            </div>
+        </section>
+
+        <!-- ============ STAFF LOGIN ============ -->
+        <section id="view-staffLogin" class="hidden">
+            <div class="max-w-sm mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-xs mt-8">
+                <h3 class="text-lg font-bold text-slate-900 mb-1">Hospital Staff Login</h3>
+                <p class="text-xs text-slate-500 mb-6">Restricted access — for hospital reception & admin staff
+                    only.</p>
+                <form onsubmit="handleStaffLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Username</label>
+                        <input type="text" id="staff-username" required
+                            class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Password</label>
+                        <input type="password" id="staff-password" required
+                            class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-hidden focus:border-teal-500 bg-slate-50">
+                    </div>
+                    <p id="login-error" class="hidden text-xs text-red-600"></p>
+                    <button type="submit"
+                        class="w-full bg-teal-500 hover:bg-teal-600 text-white font-medium py-3 rounded-xl shadow-md transition cursor-pointer">Login</button>
+                    <button type="button" onclick="showView('patient')"
+                        class="w-full text-xs text-slate-500 hover:text-teal-600 py-2">Back to patient booking</button>
+                </form>
+                <div class="mt-5 p-3 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                    Demo credentials — <strong>username: admin</strong>, <strong>password: hospital123</strong>.
+                    This is a simple client-side check, not real secure authentication. Change it before real use
+                    (see notes below the code).
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ HOSPITAL DASHBOARD (day-by-day report) ============ -->
+        <section id="view-dashboard" class="hidden">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-lg font-bold text-slate-900">OP Booking Report</h3>
+                    <button onclick="loadDashboard()"
+                        class="text-xs text-teal-600 hover:text-teal-700 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
+                    </button>
+                </div>
+                <p class="text-sm text-slate-500 mb-6">All patient bookings, grouped day by day, sorted by
+                    consultation slot.</p>
+
+                <div id="dashboard-loading" class="text-sm text-slate-400 py-8 text-center">Loading bookings…</div>
+                <div id="dashboard-empty" class="hidden text-sm text-slate-400 py-8 text-center">No bookings yet.
+                </div>
+                <div id="dashboard-error" class="hidden text-sm text-red-500 py-8 text-center"></div>
+                <div id="dashboard-content" class="hidden space-y-6"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ===================== SUPABASE CONFIG =====================
+        const SUPABASE_URL = "https://bgehmziymrtogugcytub.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_Wiq-G-KORKLtBwaQRXyo5Q_3niPPwpa";
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // =============================================================
+
+        const STAFF_USER = "admin";
+        const STAFF_PASS = "hospital123";
+
+        // ===================== OP TIMING CONFIG =====================
+        const OP_START_MIN = 9 * 60;   // 9:00 AM
+        const OP_END_MIN = 13 * 60;    // 1:00 PM
+        const SLOT_LENGTH_MIN = 15;    // each consultation = 15 minutes
+        // =============================================================
+
+        let selectedPhotoBase64 = null; // compressed base64 string, or null
+
+        function showView(name) {
+            ['patient', 'staffLogin', 'dashboard'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+            });
+            document.getElementById('view-' + name).classList.remove('hidden');
+
+            const isStaffArea = (name === 'dashboard');
+            document.getElementById('staffLoginBtn').classList.toggle('hidden', isStaffArea);
+            document.getElementById('backToPatientBtn').classList.toggle('hidden', !isStaffArea);
+
+            if (name === 'dashboard') loadDashboard();
+        }
+
+        function logoutStaff() {
+            showView('patient');
+        }
+
+        function handleStaffLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('staff-username').value.trim();
+            const p = document.getElementById('staff-password').value;
+            const errEl = document.getElementById('login-error');
+            if (u === STAFF_USER && p === STAFF_PASS) {
+                errEl.classList.add('hidden');
+                showView('dashboard');
+            } else {
+                errEl.textContent = "Incorrect username or password.";
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function generateTicketId() {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            return "NLM-" + Date.now().toString().slice(-5) + rand;
+        }
+
+        // ---- Photo handling: resize/compress in-browser before storing as base64 ----
+        function handlePhotoSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 300; // keep stored image small
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                    else if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+                    selectedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+                    const previewImg = document.getElementById('photo-preview');
+                    previewImg.src = selectedPhotoBase64;
+                    previewImg.classList.remove('hidden');
+                    document.getElementById('photo-placeholder-icon').classList.add('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetPhoto() {
+            selectedPhotoBase64 = null;
+            document.getElementById('p-photo').value = '';
+            document.getElementById('photo-preview').classList.add('hidden');
+            document.getElementById('photo-placeholder-icon').classList.remove('hidden');
+        }
+
+        // ---- Slot assignment: next free 15-min slot for this facility+dept+date ----
+        function minutesToLabel(mins) {
+            let h = Math.floor(mins / 60);
+            const m = mins % 60;
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            if (h === 0) h = 12;
+            return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+        }
+
+        async function assignNextSlot(facility, department, date) {
+            const { count, error } = await supabaseClient
+                .from('bookings')
+                .select('*', { count: 'exact', head: true })
+                .eq('facility', facility)
+                .eq('department', department)
+                .eq('appointment_date', date);
+
+            if (error) throw error;
+
+            const totalSlots = Math.floor((OP_END_MIN - OP_START_MIN) / SLOT_LENGTH_MIN);
+            const index = count || 0;
+            const isOverflow = index >= totalSlots;
+            const effectiveIndex = index % totalSlots;
+            const slotStart = OP_START_MIN + effectiveIndex * SLOT_LENGTH_MIN;
+            const slotEnd = slotStart + SLOT_LENGTH_MIN;
+
+            return {
+                label: minutesToLabel(slotStart) + ' - ' + minutesToLabel(slotEnd) + (isOverflow ? ' (overflow, next day)' : ''),
+                sortIndex: index
+            };
+        }
+
+        async function handleBooking(e) {
+            e.preventDefault();
+            const bookBtn = document.getElementById('bookBtn');
+            const errorEl = document.getElementById('booking-error');
+            errorEl.classList.add('hidden');
+            bookBtn.disabled = true;
+            bookBtn.textContent = "Booking…";
+
+            try {
+                const facility = document.getElementById('p-facility').value;
+                const department = document.getElementById('p-dept').value;
+                const appointment_date = document.getElementById('p-date').value;
+                const genderInput = document.querySelector('input[name="p-gender"]:checked');
+
+                if (!genderInput) {
+                    throw new Error("Please select a gender.");
+                }
+
+                const slot = await assignNextSlot(facility, department, appointment_date);
+
+                const booking = {
+                    token: generateTicketId(),
+                    name: document.getElementById('p-name').value.trim(),
+                    mobile: document.getElementById('p-mobile').value.trim(),
+                    gender: genderInput.value,
+                    patient_image: selectedPhotoBase64, // base64 JPEG or null
+                    facility,
+                    department,
+                    appointment_date,
+                    slot_time: slot.label,
+                    slot_order: slot.sortIndex
+                };
+
+                const { error } = await supabaseClient.from('bookings').insert([booking]);
+                if (error) throw error;
+
+                document.getElementById('success-token').textContent = booking.token;
+                document.getElementById('success-slot').textContent = booking.slot_time;
+                document.getElementById('bookingForm').classList.add('hidden');
+                document.getElementById('booking-success').classList.remove('hidden');
+            } catch (err) {
+                console.error("Booking save failed:", err);
+                errorEl.textContent = "Something went wrong saving your booking: " + (err.message || "please try again.");
+                errorEl.classList.remove('hidden');
+            } finally {
+                bookBtn.disabled = false;
+                bookBtn.textContent = "Generate Digital OP Ticket";
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('bookingForm').reset();
+            document.getElementById('bookingForm').classList.remove('hidden');
+            document.getElementById('booking-success').classList.add('hidden');
+            resetPhoto();
+        }
+
+        async function loadDashboard() {
+            const loadingEl = document.getElementById('dashboard-loading');
+            const emptyEl = document.getElementById('dashboard-empty');
+            const errorEl = document.getElementById('dashboard-error');
+            const contentEl = document.getElementById('dashboard-content');
+            loadingEl.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            contentEl.classList.add('hidden');
+            contentEl.innerHTML = '';
+
+            try {
+                const { data: bookings, error } = await supabaseClient
+                    .from('bookings')
+                    .select('*')
+                    .order('appointment_date', { ascending: false })
+                    .order('slot_order', { ascending: true })
+                    .order('created_at', { ascending: true });
+
+                if (error) throw error;
+
+                if (!bookings || bookings.length === 0) {
+                    loadingEl.classList.add('hidden');
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+
+                // Group by appointment_date
+                const grouped = {};
+                bookings.forEach(b => {
+                    const d = b.appointment_date || "Unspecified date";
+                    if (!grouped[d]) grouped[d] = [];
+                    grouped[d].push(b);
+                });
+
+                const sortedDates = Object.keys(grouped).sort((a, b) => new Date(b) - new Date(a));
+
+                sortedDates.forEach(date => {
+                    const dayBookings = grouped[date];
+                    const dayBlock = document.createElement('div');
+                    dayBlock.className = "border border-slate-100 rounded-xl overflow-hidden";
+
+                    const formattedDate = date === "Unspecified date" ? date : new Date(date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+                    dayBlock.innerHTML = `
+                        <div class="bg-slate-50 px-4 py-2.5 flex items-center justify-between border-b border-slate-100">
+                            <span class="text-sm font-semibold text-slate-700">${formattedDate}</span>
+                            <span class="text-xs bg-teal-50 text-teal-700 font-medium px-2.5 py-1 rounded-md">${dayBookings.length} booking${dayBookings.length > 1 ? 's' : ''}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${dayBookings.map(b => `
+                                <div class="px-4 py-3 flex items-center space-x-3">
+                                    <div class="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                                        ${b.patient_image
+                            ? `<img src="${b.patient_image}" class="w-full h-full object-cover" />`
+                            : `<i class="fa-solid ${b.gender === 'Female' ? 'fa-person-dress' : 'fa-user'} text-slate-300"></i>`}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-slate-800 truncate">${escapeHtml(b.name)} <span class="text-xs font-normal text-slate-400">(${escapeHtml(b.gender || '-')})</span></p>
+                                        <p class="text-xs text-slate-400 truncate">${escapeHtml(b.department)} · ${escapeHtml(b.facility)}</p>
+                                        <p class="text-xs text-slate-400">Mobile: ${escapeHtml(b.mobile)}</p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <span class="block text-xs font-semibold text-teal-700 mb-1">${escapeHtml(b.slot_time || '-')}</span>
+                                        <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded-md">${escapeHtml(b.token)}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    contentEl.appendChild(dayBlock);
+                });
+
+                loadingEl.classList.add('hidden');
+                contentEl.classList.remove('hidden');
+            } catch (err) {
+                console.error("Dashboard load failed:", err);
+                loadingEl.classList.add('hidden');
+                errorEl.textContent = "Couldn't load bookings: " + (err.message || "unknown error");
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str ?? '';
+            return div.innerHTML;
+        }
+
+        // Default view on load = patient booking (no login required)
+        showView('patient');
+    </script>
+</body>
+
+</html>
